@@ -1,0 +1,746 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { 
+  Home, 
+  Wallet, 
+  HardHat, 
+  CalendarClock, 
+  User, 
+  ChevronRight, 
+  Camera, 
+  Youtube, 
+  X, 
+  Download, 
+  Phone, 
+  MapPin, 
+  FileText,
+  Layers, 
+  Hammer, 
+  Calendar, 
+  Coins, 
+  ChevronDown,
+  CheckCircle2,
+  Clock
+} from 'lucide-react';
+
+// --- Configuration & Mock Data ---
+
+const THEME = {
+  primary: '#25477a', // Deep Navy
+  secondary: '#d4af37', // Gold
+  goldGradient: 'linear-gradient(135deg, #bf953f 0%, #fcf6ba 50%, #b38728 100%)', // Luxury Gold
+  bg: '#f8fafc',
+  text: '#1e3a8a', 
+};
+
+const PROJECT_INFO = {
+  name: "คฤหาสน์หรู 2 ชั้น สไตล์ Modern Luxury (คุณสมชาย)",
+  clientName: "คุณสมชาย ใจดี",
+  totalValue: 3500000,
+  cumulativeExpense: 1850000,
+  progress: 45, // %
+  status: "ahead", // ahead, behind
+  statusValue: 5, // %
+  cctvId: "CCTV-8892-XM",
+  startDate: "2025-11-01",
+  endDate: "2026-06-30"
+};
+
+const MOCK_TRANSACTIONS = [
+  {
+    id: 1,
+    date: "30 ธันวาคม 2568",
+    description: "ค่าวัสดุ (งวดงานผนัง)",
+    amount: 9525,
+    category: "วัสดุ",
+    images: ["https://i.postimg.cc/90cg2L5r/1767332517752.jpg"]
+  },
+  {
+    id: 2,
+    date: "30 ธันวาคม 2568",
+    description: "ค่าไฟฟ้า (ประจำเดือน)",
+    amount: 20000,
+    category: "ค่าใช้จ่ายทั่วไป",
+    images: ["https://i.postimg.cc/gJVt1f7M/1767332482116.jpg"]
+  },
+  {
+    id: 3,
+    date: "30 ธันวาคม 2568",
+    description: "สุขภัณฑ์ Home Pro",
+    amount: 5851.40,
+    category: "วัสดุ",
+    images: ["https://i.postimg.cc/wTf4K5w4/1767332526354.jpg"]
+  },
+  {
+    id: 4,
+    date: "29 ธันวาคม 2568",
+    description: "ค่าแรงช่างปูน (วิกที่ 4)",
+    amount: 15000,
+    category: "แรงงาน",
+    images: []
+  },
+  {
+    id: 5,
+    date: "29 ธันวาคม 2568",
+    description: "ปูนซีเมนต์ 50 ถุง",
+    amount: 7500,
+    category: "วัสดุ",
+    images: ["https://i.postimg.cc/ncRS8K3w/1767332526176.jpg"]
+  },
+];
+
+const PROGRESS_TASKS = [
+  { 
+    name: "งานเสาเข็ม", 
+    progress: 100, 
+    images: [
+      "https://i.postimg.cc/0NmVJT9K/1767332531666.jpg", 
+      "https://i.postimg.cc/d1jn5G7g/1767332488132.jpg", 
+      "https://i.postimg.cc/k4vwTWVZ/1767332492897.jpg"
+    ] 
+  },
+  { 
+    name: "งานโครงสร้าง", 
+    progress: 80, 
+    images: [
+      "https://i.postimg.cc/63fzMC2s/1767332488296.jpg", 
+      "https://i.postimg.cc/rmNgf5d3/1767332487930.jpg", 
+      "https://i.postimg.cc/d1jn5G7x/1767332492717.jpg"
+    ] 
+  },
+  { name: "งานหลังคา", progress: 0, images: [] },
+  { name: "งานก่ออิฐฉาบปูน", progress: 0, images: [] },
+  { name: "งานไฟ", progress: 0, images: [] },
+  { name: "งานสุขาภิบาล", progress: 0, images: [] },
+  { name: "งานฝ้า", progress: 0, images: [] },
+  { name: "งาน Skin", progress: 0, images: [] },
+  { name: "งานสี", progress: 0, images: [] },
+  { name: "งานปูกระเบื้อง", progress: 0, images: [] },
+  { name: "งานเบ็ดเตล็ด", progress: 0, images: [] },
+];
+
+const ROADMAP_DATA = [
+  { task: "เตรียมพื้นที่ & เสาเข็ม", start: "1 พ.ย. 68", end: "30 พ.ย. 68", days: 30, status: "done" },
+  { task: "งานฐานราก & โครงสร้าง", start: "1 ธ.ค. 68", end: "31 ม.ค. 69", days: 62, status: "process" },
+  { task: "งานหลังคา", start: "1 ก.พ. 69", end: "28 ก.พ. 69", days: 28, status: "pending" },
+  { task: "งานสถาปัตย์ (ก่อ/ฉาบ)", start: "1 มี.ค. 69", end: "30 เม.ย. 69", days: 61, status: "pending" },
+  { task: "งานระบบ & ตกแต่ง", start: "1 พ.ค. 69", end: "30 มิ.ย. 69", days: 61, status: "pending" },
+];
+
+// --- Utility Components ---
+
+const ProgressBar = ({ percent, label }) => (
+  <div className="w-full">
+    <div className="flex justify-between mb-1">
+      <span className="text-[10px] md:text-sm font-bold text-[#25477a]">{label}</span>
+      <span className="text-[10px] md:text-sm font-bold text-[#25477a]">{percent}%</span>
+    </div>
+    <div className="w-full bg-slate-200 rounded-full h-3 md:h-4 overflow-hidden shadow-inner">
+      <div 
+        className="h-3 md:h-4 rounded-full transition-all duration-1000 ease-out flex items-center justify-end pr-1 relative overflow-hidden"
+        style={{ width: `${percent}%`, background: 'linear-gradient(90deg, #b8860b 0%, #fcf6ba 100%)' }} 
+      >
+         <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]"></div>
+      </div>
+    </div>
+  </div>
+);
+
+const CircularProgress = ({ progress, size = 60 }) => {
+  const radius = (size - 8) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const offset = circumference - (progress / 100) * circumference;
+  
+  let strokeColor = '#cbd5e1'; 
+  if (progress === 100) strokeColor = '#10b981'; 
+  else if (progress > 0) strokeColor = '#f97316'; 
+
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg className="transform -rotate-90 w-full h-full">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="#e2e8f0"
+          strokeWidth="6"
+          fill="transparent"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={strokeColor}
+          strokeWidth="6"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          fill="transparent"
+          className="transition-all duration-1000 ease-out"
+        />
+      </svg>
+      <span className={`absolute text-[10px] md:text-xs font-bold ${progress === 100 ? 'text-green-600' : progress > 0 ? 'text-orange-500' : 'text-slate-400'}`}>
+        {progress}%
+      </span>
+    </div>
+  );
+};
+
+const ImageModal = ({ src, onClose }) => {
+  if (!src) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={onClose}>
+      <button onClick={onClose} className="absolute top-4 right-4 text-white bg-white/10 p-2 rounded-full hover:bg-white/20">
+        <X size={24} />
+      </button>
+      <img src={src} alt="Full size" className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl" />
+    </div>
+  );
+};
+
+// --- Page Components ---
+
+const Dashboard = ({ onNavigate, onImageClick }) => {
+  return (
+    <div className="space-y-6 pb-20 animate-in slide-in-from-bottom-4 duration-500">
+      {/* Hero Bubble */}
+      <div className="bg-[#25477a] rounded-[24px] p-8 shadow-xl text-center relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:scale-110 transition-transform duration-700"></div>
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-[#d4af37]/20 rounded-full -ml-10 -mb-10 blur-xl"></div>
+        
+        <div className="relative z-10">
+          <div className="flex flex-col items-center">
+             <span className="text-[#d4af37] text-[10px] font-bold tracking-[0.2em] uppercase mb-2 border border-[#d4af37]/30 px-3 py-1 rounded-full bg-[#d4af37]/10">
+                Exclusive Project
+             </span>
+             <h1 className="text-xl md:text-3xl font-serif font-bold text-white mb-4 leading-snug drop-shadow-md">
+               {PROJECT_INFO.name}
+             </h1>
+             <div className="inline-block bg-white/10 px-6 py-3 md:px-8 rounded-2xl border border-white/20 backdrop-blur-md shadow-lg">
+                <span className="text-slate-200 text-[10px] md:text-xs font-light block mb-1">มูลค่าโครงการรวม</span>
+                <span className="text-white text-lg md:text-xl font-bold tracking-wide">฿{PROJECT_INFO.totalValue.toLocaleString()}</span>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Row - Updated for Mobile 2-Columns */}
+      <div className="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-4">
+        <div className="bg-white rounded-[20px] p-4 md:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+          <ProgressBar percent={(PROJECT_INFO.cumulativeExpense / PROJECT_INFO.totalValue * 100).toFixed(1)} label="งบประมาณ" />
+          <p className="text-right text-[9px] md:text-xs font-bold text-[#25477a] mt-2">{PROJECT_INFO.cumulativeExpense.toLocaleString()} บาท</p>
+        </div>
+        <div className="bg-white rounded-[20px] p-4 md:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+          <ProgressBar percent={PROJECT_INFO.progress} label="ความก้าวหน้า" />
+          <p className={`text-right text-[9px] md:text-xs font-bold mt-2 ${PROJECT_INFO.status === 'ahead' ? 'text-green-600' : 'text-red-500'}`}>
+            {PROJECT_INFO.status === 'ahead' ? `เร็วแผน ${PROJECT_INFO.statusValue}%` : `ช้าแผน ${PROJECT_INFO.statusValue}%`}
+          </p>
+        </div>
+      </div>
+
+      {/* Recent Photos */}
+      <div className="bg-white rounded-[20px] p-6 shadow-sm border border-slate-100">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-bold text-[#25477a] flex items-center gap-2">
+            <Camera className="text-[#25477a]" size={20} />
+            ภาพล่าสุด
+          </h3>
+          <button onClick={() => onNavigate('progress')} className="text-sm text-[#25477a] font-bold flex items-center hover:underline">
+            ดูทั้งหมด <ChevronRight size={16} className="text-[#25477a]" />
+          </button>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {PROGRESS_TASKS[0].images.map((img, i) => (
+             <div key={i} className="aspect-square rounded-xl overflow-hidden cursor-pointer shadow-sm" onClick={() => onImageClick(img)}>
+               <img src={img} className="w-full h-full object-cover hover:scale-110 transition-transform duration-500" />
+             </div>
+          ))}
+        </div>
+      </div>
+
+      {/* CCTV */}
+      <a href="https://play.google.com/store/apps/details?id=com.yoosee" target="_blank" rel="noreferrer" className="block">
+        <div className="bg-red-50 rounded-[20px] p-6 border border-red-100 flex items-center justify-between hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-red-200 animate-pulse">
+              <Camera size={24} className="text-white" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-red-800">กล้องวงจรปิด (Live)</h3>
+              <p className="text-sm text-red-600 font-medium">ID: {PROJECT_INFO.cctvId}</p>
+            </div>
+          </div>
+          <ChevronRight className="text-red-400" />
+        </div>
+      </a>
+
+      {/* Knowledge - Updated Color */}
+      <a href="https://www.youtube.com/results?search_query=ความรู้เรื่องสร้างบ้าน" target="_blank" rel="noreferrer" className="block">
+        <div className="bg-[#25477a] rounded-[24px] p-6 text-white flex items-center justify-between hover:shadow-md transition-shadow relative overflow-hidden group">
+           <div className="absolute right-0 top-0 w-32 h-32 bg-white/5 blur-3xl rounded-full group-hover:bg-white/10 transition-colors"></div>
+           <div className="relative z-10 flex items-center gap-4">
+             <div className="bg-white/10 p-3 rounded-full">
+                <Youtube className="text-red-500" size={24} />
+             </div>
+             <div>
+               <h3 className="font-bold text-lg">รู้หรือไม่?</h3>
+               <p className="text-slate-300 text-sm">เกร็ดความรู้เรื่องการสร้างบ้าน</p>
+             </div>
+           </div>
+           <ChevronRight className="text-white/40" />
+        </div>
+      </a>
+    </div>
+  );
+};
+
+const Finance = ({ onImageClick }) => {
+  const uniqueDates = useMemo(() => {
+    return Array.from(new Set(MOCK_TRANSACTIONS.map(tx => tx.date)));
+  }, []);
+
+  const [selectedDate, setSelectedDate] = useState(uniqueDates[0]);
+
+  const dailyTransactions = useMemo(() => {
+    return MOCK_TRANSACTIONS.filter(tx => tx.date === selectedDate);
+  }, [selectedDate]);
+
+  const dailyStats = useMemo(() => {
+    const total = dailyTransactions.reduce((acc, curr) => acc + curr.amount, 0);
+    const materials = dailyTransactions.filter(tx => tx.category === 'วัสดุ').reduce((acc, curr) => acc + curr.amount, 0);
+    const labor = dailyTransactions.filter(tx => tx.category === 'แรงงาน').reduce((acc, curr) => acc + curr.amount, 0);
+    return { total, materials, labor };
+  }, [dailyTransactions]);
+
+  const cumulativeMaterials = PROJECT_INFO.cumulativeExpense * 0.6;
+  const cumulativeLabor = PROJECT_INFO.cumulativeExpense * 0.4;
+
+  return (
+    <div className="space-y-6 pb-20 animate-in slide-in-from-right duration-300">
+      {/* Bubble 1: Now using design same as Bubble 2 but original colors */}
+      <div className="bg-[#25477a] text-white rounded-[24px] p-6 shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>
+        <div className="relative z-10 flex flex-col items-center justify-center">
+            <p className="text-[10px] font-bold text-[#d4af37] mb-2 uppercase tracking-wide">ยอดงบประมาณสะสมทั้งหมด</p>
+            <h3 className="text-4xl font-black text-white mb-6">฿{PROJECT_INFO.cumulativeExpense.toLocaleString()}</h3>
+            
+            <div className="flex w-full max-w-xs justify-center gap-4">
+               <div className="flex-1 bg-white/10 p-3 rounded-xl border border-white/10 text-center">
+                  <p className="text-[10px] font-bold text-[#d4af37] mb-1">วัสดุสะสม</p>
+                  <p className="text-base font-bold text-white">฿{cumulativeMaterials.toLocaleString()}</p>
+               </div>
+               <div className="flex-1 bg-white/10 p-3 rounded-xl border border-white/10 text-center">
+                  <p className="text-[10px] font-bold text-[#d4af37] mb-1">ค่าแรงสะสม</p>
+                  <p className="text-base font-bold text-white">฿{cumulativeLabor.toLocaleString()}</p>
+               </div>
+            </div>
+        </div>
+      </div>
+
+      {/* Bubble 2: Reduced Date Filter size for mobile */}
+      <div className="bg-white rounded-[24px] p-6 shadow-sm border border-slate-100 relative">
+        <div className="absolute top-3 right-4 z-20">
+            <div className="relative group">
+              <select 
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="appearance-none bg-slate-50 border border-slate-200 text-[#25477a] text-[10px] font-extrabold py-1.5 pl-2 pr-6 rounded-lg focus:outline-none focus:border-[#25477a] cursor-pointer hover:bg-slate-100 transition-colors"
+              >
+                {uniqueDates.map(date => (
+                  <option key={date} value={date}>{date}</option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-1.5 top-2 text-[#25477a] pointer-events-none group-hover:translate-y-0.5 transition-transform" size={12} />
+            </div>
+        </div>
+        
+        <div className="flex flex-col items-center justify-center mt-6 md:mt-2">
+            <p className="text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-wide">ยอดรวมวันที่เลือก</p>
+            <h3 className="text-4xl font-black text-[#25477a] mb-6">฿{dailyStats.total.toLocaleString()}</h3>
+            
+            <div className="flex w-full max-w-xs justify-center gap-4">
+               <div className="flex-1 bg-blue-50/50 p-3 rounded-xl border border-blue-100 text-center">
+                  <p className="text-[10px] font-bold text-slate-500 mb-1">ค่าวัสดุวันนี้</p>
+                  <p className="text-base font-bold text-[#25477a]">฿{dailyStats.materials.toLocaleString()}</p>
+               </div>
+               <div className="flex-1 bg-orange-50/50 p-3 rounded-xl border border-orange-100 text-center">
+                  <p className="text-[10px] font-bold text-slate-500 mb-1">ค่าแรงวันนี้</p>
+                  <p className="text-base font-bold text-[#25477a]">฿{dailyStats.labor.toLocaleString()}</p>
+               </div>
+            </div>
+        </div>
+      </div>
+
+      {/* Transactions List */}
+      <div className="bg-white rounded-[24px] shadow-sm border border-slate-100 overflow-hidden">
+        <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
+           <Coins size={16} className="text-[#25477a]" />
+           <h3 className="font-bold text-[#25477a]">รายการใช้จ่าย</h3>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {dailyTransactions.length > 0 ? dailyTransactions.map((tx) => (
+            <div key={tx.id} className="p-5 hover:bg-slate-50 transition-colors">
+              <div className="flex justify-between items-start mb-3">
+                <div className="flex-1 pr-4">
+                  <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-bold text-white mb-1 ${
+                      tx.category === 'วัสดุ' ? 'bg-[#25477a]' : 'bg-orange-500'
+                    }`}>
+                      {tx.category}
+                  </span>
+                  <h4 className="font-bold text-[#25477a] text-sm leading-snug">{tx.description}</h4>
+                </div>
+                <p className="text-lg font-bold text-red-500 whitespace-nowrap">-฿{tx.amount.toLocaleString()}</p>
+              </div>
+              {tx.images.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                  {tx.images.map((img, idx) => (
+                    <img 
+                      key={idx} 
+                      src={img} 
+                      alt="receipt" 
+                      onClick={() => onImageClick(img)}
+                      className="w-16 h-16 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80" 
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )) : (
+            <div className="p-8 text-center text-slate-400 italic">ไม่มีรายการในวันนี้</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Progress = ({ onImageClick }) => {
+  return (
+    <div className="space-y-6 pb-20 animate-in slide-in-from-right duration-300">
+      <div className="bg-[#25477a] rounded-[24px] p-8 shadow-xl text-center relative overflow-hidden">
+         <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent"></div>
+         <div className="relative z-10">
+            <h2 className="text-white/80 font-medium mb-4">ความคืบหน้าภาพรวม</h2>
+            
+            <div className="flex justify-center mb-4">
+              <div className="relative w-32 h-32 flex items-center justify-center">
+                 <svg className="transform -rotate-90 w-full h-full drop-shadow-lg">
+                    <circle cx="64" cy="64" r="56" stroke="rgba(255,255,255,0.1)" strokeWidth="12" fill="transparent" />
+                    <circle 
+                      cx="64" cy="64" r="56" 
+                      stroke="url(#goldGradient)" 
+                      strokeWidth="12" 
+                      strokeDasharray={2 * Math.PI * 56} 
+                      strokeDashoffset={2 * Math.PI * 56 * (1 - PROJECT_INFO.progress / 100)} 
+                      strokeLinecap="round" 
+                      fill="transparent"
+                      className="transition-all duration-1000 ease-out"
+                    />
+                    <defs>
+                      <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#bf953f" />
+                        <stop offset="50%" stopColor="#fcf6ba" />
+                        <stop offset="100%" stopColor="#b38728" />
+                      </linearGradient>
+                    </defs>
+                 </svg>
+                 <div className="absolute flex flex-col items-center">
+                    <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-[#fcf6ba] to-[#bf953f]">{PROJECT_INFO.progress}%</span>
+                 </div>
+              </div>
+            </div>
+
+            <p className="text-green-400 font-bold text-sm bg-green-900/40 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green-500/30 backdrop-blur-sm">
+               <CheckCircle2 size={14} className="text-green-400" /> เร็วกว่าแผน {PROJECT_INFO.statusValue}%
+            </p>
+         </div>
+      </div>
+
+      <div className="space-y-4">
+        {PROGRESS_TASKS.map((task, index) => (
+          <div key={index} className="bg-white rounded-[20px] p-5 shadow-sm border border-slate-100">
+            <div className="flex items-start justify-between mb-4">
+               <div>
+                  <h3 className="font-bold text-[#25477a] text-lg mb-1">{task.name}</h3>
+                  <p className={`text-[10px] md:text-xs font-bold ${
+                    task.progress === 100 ? 'text-green-600' : 
+                    task.progress > 0 ? 'text-orange-500' : 'text-slate-400'
+                  }`}>
+                    {task.progress === 100 ? 'ดำเนินการเสร็จสิ้น' : 
+                     task.progress > 0 ? 'กำลังดำเนินการ' : 'ยังไม่เริ่ม'}
+                  </p>
+               </div>
+               <CircularProgress progress={task.progress} size={50} />
+            </div>
+
+            {task.images.length > 0 ? (
+              <div className="grid grid-cols-4 gap-2 mt-2">
+                {task.images.map((img, idx) => (
+                  <div key={idx} className="aspect-square rounded-lg overflow-hidden cursor-pointer bg-slate-50 border border-slate-100" onClick={() => onImageClick(img)}>
+                    <img src={img} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 bg-slate-50 p-2 rounded-lg text-center italic border border-slate-100 mt-2">
+                ยังไม่มีรูปภาพความคืบหน้า
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Roadmap = () => {
+  return (
+    <div className="space-y-6 pb-20 animate-in slide-in-from-right duration-300">
+       <div className="bg-white rounded-[24px] p-6 shadow-sm border border-slate-100">
+         <h2 className="text-xl font-bold text-[#25477a] mb-6 flex items-center gap-2">
+           <CalendarClock className="text-[#25477a]" />
+           ไทม์ไลน์ก่อสร้าง
+         </h2>
+         
+         <div className="relative border-l-2 border-slate-200 ml-3 space-y-8 py-2">
+           {ROADMAP_DATA.map((item, idx) => (
+             <div key={idx} className="relative pl-8">
+               <div className={`absolute -left-[9px] top-0 w-4 h-4 rounded-full border-2 border-white shadow-sm z-10
+                 ${item.status === 'done' ? 'bg-green-500' : 
+                   item.status === 'process' ? 'bg-orange-500 animate-pulse' : 'bg-slate-300'
+                 }`}
+               ></div>
+               
+               <div className={`rounded-xl p-4 border transition-all ${
+                 item.status === 'process' ? 'bg-white border-orange-200 shadow-md shadow-orange-100' :
+                 item.status === 'done' ? 'bg-slate-50 border-slate-100' : 'bg-slate-50/50 border-slate-100 opacity-70'
+               }`}>
+                 <div className="flex justify-between items-start mb-1">
+                   <h3 className={`font-bold text-base ${item.status === 'pending' ? 'text-slate-500' : 'text-[#25477a]'}`}>
+                     {item.task}
+                   </h3>
+                   {item.status === 'process' && (
+                     <span className="bg-orange-100 text-orange-600 text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">
+                       กำลังทำ
+                     </span>
+                   )}
+                   {item.status === 'done' && (
+                     <span className="bg-green-100 text-green-600 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                       เสร็จแล้ว
+                     </span>
+                   )}
+                 </div>
+                 <div className="flex items-center gap-2 text-[10px] md:text-sm font-bold text-slate-600">
+                    <Calendar size={14} className="text-[#25477a]" />
+                    <span>{item.start} - {item.end}</span>
+                 </div>
+                 <p className="text-[10px] text-slate-400 mt-1 font-medium flex items-center gap-1">
+                   <Clock size={12} className="text-slate-400" /> {item.days} วัน
+                 </p>
+               </div>
+             </div>
+           ))}
+         </div>
+       </div>
+    </div>
+  );
+};
+
+const Profile = () => {
+  return (
+    <div className="space-y-6 pb-20 animate-in slide-in-from-right duration-300">
+      <div className="bg-white rounded-[24px] p-8 shadow-sm border border-slate-100 text-center relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-24 bg-[#25477a]"></div>
+        <div className="relative z-10 pt-12">
+           <div className="w-24 h-24 bg-white rounded-full mx-auto p-1 shadow-lg mb-4">
+             <div className="w-full h-full bg-slate-200 rounded-full flex items-center justify-center text-slate-400 overflow-hidden border-2 border-white">
+                <User size={40} className="text-[#25477a]" />
+             </div>
+           </div>
+           <h2 className="text-xl font-bold text-[#25477a]">{PROJECT_INFO.clientName}</h2>
+           <p className="text-slate-500 font-bold text-[10px] md:text-sm mb-4">{PROJECT_INFO.name}</p>
+           
+           <div className="flex justify-center gap-3">
+             <button className="flex items-center gap-2 bg-[#25477a] text-white px-5 py-2.5 rounded-full font-bold text-sm shadow-md active:scale-95 transition-transform">
+               <Phone size={16} className="text-white" /> โทร
+             </button>
+             <button className="flex items-center gap-2 bg-[#d4af37] text-white px-5 py-2.5 rounded-full font-bold text-sm shadow-md active:scale-95 transition-transform">
+               <MapPin size={16} className="text-white" /> แผนที่
+             </button>
+           </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-[24px] p-6 shadow-sm border border-slate-100">
+        <h3 className="font-bold text-[#25477a] mb-4 flex items-center gap-2">
+          <FileText size={20} className="text-[#25477a]" /> เอกสารโครงการ
+        </h3>
+        <div className="space-y-3">
+          {['สัญญาว่าจ้างก่อสร้าง.pdf', 'แบบก่อสร้าง (Final).pdf', 'BOQ งวดงาน.pdf', 'ใบอนุญาตก่อสร้าง.jpg'].map((doc, idx) => (
+            <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer group">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-[#25477a]/10 rounded-lg flex items-center justify-center text-[#25477a] group-hover:bg-[#25477a] group-hover:text-white transition-colors">
+                   <FileText size={20} className="text-[#25477a] group-hover:text-white" />
+                </div>
+                <span className="font-bold text-[#25477a] text-xs md:text-sm">{doc}</span>
+              </div>
+              <Download size={18} className="text-[#25477a]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Main App Layout ---
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [modalImage, setModalImage] = useState(null);
+
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.href = 'https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700;800&family=Playfair+Display:wght@700&display=swap';
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+  }, []);
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'dashboard': return <Dashboard onNavigate={setActiveTab} onImageClick={setModalImage} />;
+      case 'finance': return <Finance onImageClick={setModalImage} />;
+      case 'progress': return <Progress onImageClick={setModalImage} />;
+      case 'roadmap': return <Roadmap />;
+      case 'profile': return <Profile />;
+      default: return <Dashboard onNavigate={setActiveTab} onImageClick={setModalImage} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f8fafc] font-['Sarabun'] text-[#1e3a8a] selection:bg-[#25477a] selection:text-white flex md:flex-row flex-col">
+      
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 h-screen sticky top-0 z-30 shadow-lg">
+        <div className="p-6 bg-[#25477a] relative overflow-hidden">
+          <div className="absolute -top-4 -right-4 w-20 h-20 bg-gradient-to-br from-[#d4af37] to-transparent opacity-20 rounded-full blur-xl"></div>
+          
+          <div className="flex items-center gap-3 mb-1 relative z-10">
+             <div className="w-12 h-12 flex-shrink-0">
+                <img 
+                  src="https://i.postimg.cc/PqZWmdfT/Core-Clearff-Photoroom.png" 
+                  alt="Logo" 
+                  className="w-full h-full object-contain filter brightness-0 invert" 
+                />
+             </div>
+             <div className="flex flex-col justify-center h-12">
+               <h1 className="font-extrabold text-lg leading-none tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#bf953f] via-[#fcf6ba] to-[#b38728] drop-shadow-sm">
+                 Core Clear
+               </h1>
+               <span className="text-[10px] text-white/90 font-medium tracking-[0.2em] mt-0.5">
+                 CONSTRUCTION
+               </span>
+             </div>
+          </div>
+        </div>
+        
+        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+           {[
+             { id: 'dashboard', label: 'ภาพรวม', icon: Home },
+             { id: 'finance', label: 'การเงิน', icon: Wallet },
+             { id: 'progress', label: 'ความคืบหน้า', icon: HardHat },
+             { id: 'roadmap', label: 'แผนงาน', icon: CalendarClock },
+             { id: 'profile', label: 'โปรไฟล์', icon: User },
+           ].map((item) => (
+             <button
+               key={item.id}
+               onClick={() => setActiveTab(item.id)}
+               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all
+                 ${activeTab === item.id 
+                   ? 'bg-[#25477a] text-white shadow-lg shadow-[#25477a]/30' 
+                   : 'text-slate-500 hover:bg-slate-50 hover:text-[#25477a]'
+                 }`}
+             >
+               <item.icon size={20} className={activeTab === item.id ? "text-white" : "text-[#25477a]"} />
+               {item.label}
+             </button>
+           ))}
+        </nav>
+
+        <div className="p-4 border-t border-slate-100">
+           <div className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100">
+             <div className="w-10 h-10 bg-[#25477a] rounded-full flex items-center justify-center text-white font-bold shadow-sm">
+               {PROJECT_INFO.clientName.charAt(0)}
+             </div>
+             <div className="overflow-hidden">
+               <p className="text-sm font-bold text-[#25477a] truncate">{PROJECT_INFO.clientName}</p>
+               <p className="text-xs text-slate-400">ลูกค้า VIP</p>
+             </div>
+           </div>
+        </div>
+      </aside>
+
+      {/* Mobile Header */}
+      <div className="md:hidden bg-[#25477a] p-4 flex justify-between items-center sticky top-0 z-40 shadow-md">
+         <div className="flex items-center gap-3">
+            <div className="w-10 h-10">
+              <img 
+                src="https://i.postimg.cc/PqZWmdfT/Core-Clearff-Photoroom.png" 
+                alt="Logo" 
+                className="w-full h-full object-contain filter brightness-0 invert" 
+              />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="font-extrabold text-base leading-none text-transparent bg-clip-text bg-gradient-to-r from-[#bf953f] via-[#fcf6ba] to-[#b38728]">
+                Core Clear
+              </h1>
+              <span className="text-[9px] text-white/90 font-medium tracking-widest mt-0.5">
+                 CONSTRUCTION
+              </span>
+            </div>
+         </div>
+         <div className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center text-white border border-white/20 backdrop-blur-sm">
+            <User size={18} className="text-white" />
+         </div>
+      </div>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-4 md:p-8 max-w-4xl mx-auto w-full">
+        {renderContent()}
+      </main>
+
+      {/* Mobile Bottom Navigation - Icons forced to Navy when not active */}
+      <div className="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 pb-safe z-40 px-6 py-2 flex justify-between items-center shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+        {[
+             { id: 'dashboard', label: 'ภาพรวม', icon: Home },
+             { id: 'finance', label: 'การเงิน', icon: Wallet },
+             { id: 'progress', label: 'ความคืบหน้า', icon: HardHat },
+             { id: 'roadmap', label: 'แผนงาน', icon: CalendarClock },
+             { id: 'profile', label: 'โปรไฟล์', icon: User },
+           ].map((item) => (
+             <button
+               key={item.id}
+               onClick={() => setActiveTab(item.id)}
+               className={`flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300
+                 ${activeTab === item.id 
+                   ? 'text-[#25477a] -translate-y-2' 
+                   : 'text-slate-400'
+                 }`}
+             >
+               <div className={`p-2 rounded-full transition-all ${activeTab === item.id ? 'bg-[#25477a] text-white shadow-lg' : ''}`}>
+                 <item.icon size={20} className={activeTab === item.id ? "text-white" : "text-[#25477a]"} />
+               </div>
+               <span className={`text-[10px] font-bold ${activeTab === item.id ? 'opacity-100' : 'opacity-0 h-0'}`}>
+                 {item.label}
+               </span>
+             </button>
+           ))}
+      </div>
+
+      {/* Full Screen Image Modal */}
+      {modalImage && <ImageModal src={modalImage} onClose={() => setModalImage(null)} />}
+
+    </div>
+  );
+};
+
+export default App;
